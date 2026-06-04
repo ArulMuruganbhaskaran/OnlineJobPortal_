@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Employers – Admin{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <aside class="dash-sidebar" style="background:linear-gradient(180deg,#1e1b4b 0%,#312e81 100%)">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">{{ current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ current_user.name }}</div>
+      <div class="sidebar-role" style="color:#a5b4fc"><i class="bi bi-shield-fill-check me-1"></i>Super Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('admin.dashboard') }}"  class="sidebar-link"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('admin.users') }}"      class="sidebar-link"><i class="bi bi-people"></i>Manage Users</a>
+      <a href="{{ url_for('admin.employers') }}"  class="sidebar-link active"><i class="bi bi-building"></i>Employers</a>
+      <a href="{{ url_for('admin.jobs') }}"       class="sidebar-link"><i class="bi bi-briefcase"></i>All Jobs</a>
+      <a href="{{ url_for('admin.analytics') }}"  class="sidebar-link"><i class="bi bi-bar-chart-line"></i>Analytics</a>
+      <hr/>
+      <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <h4 class="dash-page-title"><i class="bi bi-building me-2 text-primary"></i>Employer Companies</h4>
+      <div class="d-flex gap-2 align-items-center">
+        {% set pending = employers | selectattr('is_verified','eq',false) | list | length %}
+        {% if pending > 0 %}
+        <span class="badge bg-warning text-dark py-2 px-3"><i class="bi bi-clock me-1"></i>{{ pending }} Pending</span>
+        {% endif %}
+        <span class="badge bg-primary rounded-pill fs-6">{{ employers|length }} total</span>
+      </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-4">
+        <div class="dash-card text-center py-3">
+          <div class="stat-val text-success">{{ employers | selectattr('is_verified','eq',true) | list | length }}</div>
+          <div class="stat-lbl">Verified</div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="dash-card text-center py-3">
+          <div class="stat-val text-warning">{{ employers | selectattr('is_verified','eq',false) | list | length }}</div>
+          <div class="stat-lbl">Awaiting Verification</div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="dash-card text-center py-3">
+          <div class="stat-val text-primary">{{ employers | map(attribute='jobs') | map('length') | sum }}</div>
+          <div class="stat-lbl">Total Jobs Posted</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending first -->
+    {% set pending_list  = employers | selectattr('is_verified','eq',false) | list %}
+    {% set verified_list = employers | selectattr('is_verified','eq',true)  | list %}
+
+    {% if pending_list %}
+    <h6 class="fw-700 text-warning mb-3"><i class="bi bi-clock-history me-2"></i>Awaiting Verification ({{ pending_list|length }})</h6>
+    <div class="row g-3 mb-4">
+      {% for emp in pending_list %}
+      <div class="col-md-6 col-lg-4">
+        <div class="dash-card h-100" style="border-left:4px solid #f59e0b">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="mini-job-avatar" style="width:48px;height:48px;font-size:1.2rem;flex-shrink:0;background:linear-gradient(135deg,#f59e0b,#d97706)">
+              {{ emp.company_name[0].upper() }}
+            </div>
+            <div>
+              <div class="fw-700">{{ emp.company_name }}</div>
+              <div class="text-muted small">{{ emp.user.email }}</div>
+            </div>
+          </div>
+          <div class="small text-muted mb-1"><i class="bi bi-building me-1"></i>{{ emp.industry or '—' }}</div>
+          <div class="small text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>{{ emp.location or '—' }}</div>
+          <div class="small text-muted mb-1"><i class="bi bi-people me-1"></i>{{ emp.company_size or '—' }} employees</div>
+          <div class="small text-muted mb-3"><i class="bi bi-calendar me-1"></i>Registered {{ emp.created_at.strftime('%d %b %Y') }}</div>
+          {% if emp.description %}
+          <p class="small text-muted border-top pt-2" style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{ emp.description }}</p>
+          {% endif %}
+          <div class="d-flex gap-2 mt-auto pt-2">
+            <a href="{{ url_for('admin.verify_employer', eid=emp.id) }}"
+               class="btn btn-success btn-sm flex-grow-1"
+               onclick="return confirm('Verify {{ emp.company_name }}?')">
+              <i class="bi bi-check-circle me-1"></i>Verify
+            </a>
+            <a href="{{ url_for('admin.reject_employer', eid=emp.id) }}"
+               class="btn btn-outline-danger btn-sm flex-grow-1"
+               onclick="return confirm('Reject {{ emp.company_name }}?')">
+              <i class="bi bi-x-circle me-1"></i>Reject
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Verified Employers Table -->
+    <h6 class="fw-700 text-success mb-3"><i class="bi bi-shield-check me-2"></i>Verified Companies ({{ verified_list|length }})</h6>
+    <div class="dash-card p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Company</th>
+              <th>Owner</th>
+              <th>Industry</th>
+              <th>Location</th>
+              <th>Jobs Posted</th>
+              <th>Verified</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in verified_list %}
+            <tr>
+              <td class="ps-4">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="mini-job-avatar" style="width:32px;height:32px;font-size:.8rem;flex-shrink:0">{{ emp.company_name[0].upper() }}</div>
+                  <div>
+                    <div class="fw-600">{{ emp.company_name }}</div>
+                    {% if emp.website %}<a href="{{ emp.website }}" target="_blank" class="text-muted small text-decoration-none"><i class="bi bi-globe me-1"></i>Website</a>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td class="small text-muted">{{ emp.user.email }}</td>
+              <td class="small text-muted">{{ emp.industry or '—' }}</td>
+              <td class="small text-muted">{{ emp.location or '—' }}</td>
+              <td><span class="badge bg-primary rounded-pill">{{ emp.jobs|length }}</span></td>
+              <td><span class="status-badge status-shortlisted"><i class="bi bi-shield-check me-1"></i>Verified</span></td>
+              <td class="text-center">
+                <a href="{{ url_for('admin.reject_employer', eid=emp.id) }}"
+                   class="btn btn-sm btn-outline-danger py-0 px-3"
+                   onclick="return confirm('Revoke verification for {{ emp.company_name }}?')">
+                  <i class="bi bi-shield-x me-1"></i>Revoke
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center py-4 text-muted">No verified employers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

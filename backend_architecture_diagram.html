@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Backend Architecture Diagram – Online Job Portal System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 30px 20px 60px;
+    }
+
+    /* ── MAIN CARD ─────────────────────────────────────────────── */
+    .diagram-wrapper {
+      background: #ffffff;
+      width: 1400px;
+      border-radius: 20px;
+      box-shadow: 0 20px 80px rgba(0,0,0,0.12);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── HEADER ─────────────────────────────────────────────────── */
+    .diagram-header {
+      background: linear-gradient(135deg, #0f2b5e 0%, #1a56db 50%, #0f7bc8 100%);
+      padding: 36px 48px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .diagram-header::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='28'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+    }
+    .header-left { position: relative; z-index: 1; }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 30px; padding: 5px 14px; margin-bottom: 12px;
+      font-size: 11px; font-weight: 600; color: #a5d8ff; letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .header-badge svg { width: 14px; height: 14px; }
+    .header-title {
+      font-size: 34px; font-weight: 900; color: #fff;
+      line-height: 1.15; letter-spacing: -0.5px;
+    }
+    .header-title span { color: #60c5ff; }
+    .header-subtitle {
+      font-size: 14px; color: rgba(255,255,255,0.7); margin-top: 8px; font-weight: 400;
+    }
+    .header-right {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .tech-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px; padding: 6px 14px; font-size: 12px; color: #fff; font-weight: 500;
+    }
+    .tech-badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot-green  { background: #4ade80; }
+    .dot-blue   { background: #60c5ff; }
+    .dot-orange { background: #fb923c; }
+    .dot-purple { background: #c084fc; }
+
+    /* ── FLOW LEGEND ────────────────────────────────────────────── */
+    .legend-bar {
+      background: #f8faff; border-bottom: 1px solid #e2e8f0;
+      display: flex; align-items: center; gap: 32px;
+      padding: 14px 48px; flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #475569; font-weight: 500; }
+    .legend-line {
+      width: 36px; height: 3px; border-radius: 2px;
+      position: relative; display: flex; align-items: center;
+    }
+    .legend-line::after {
+      content: '▶'; position: absolute; right: -6px; font-size: 9px;
+    }
+    .ll-req  { background: #1a56db; }
+    .ll-req::after  { color: #1a56db; }
+    .ll-res  { background: #16a34a; }
+    .ll-res::after  { color: #16a34a; }
+    .ll-db   { background: #7c3aed; border-style: dashed; }
+    .ll-db::after   { color: #7c3aed; }
+    .ll-notif{ background: #ea580c; }
+    .ll-notif::after{ color: #ea580c; }
+    .legend-title { font-size: 12px; font-weight: 700; color: #334155; margin-right: 4px; }
+
+    /* ── DIAGRAM BODY ───────────────────────────────────────────── */
+    .diagram-body { padding: 40px 48px 50px; }
+
+    /* ── LAYERS ──────────────────────────────────────────────────── */
+    .layer { margin-bottom: 12px; }
+    .layer-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 2px; color: #94a3b8; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .layer-label::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+
+    /* ── ROW ──────────────────────────────────────────────────────── */
+    .row { display: flex; gap: 14px; align-items: stretch; }
+    .row-center { justify-content: center; }
+
+    /* ── BOX BASE ────────────────────────────────────────────────── */
+    .box {
+      border-radius: 14px; padding: 18px 20px;
+      position: relative; flex: 1;
+      transition: transform .18s, box-shadow .18s;
+    }
+    .box:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.15);
+    }
+    .box-title {
+      font-size: 13px; font-weight: 700; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .box-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .box-icon svg { width: 16px; height: 16px; }
+    .item-list { list-style: none; }
+    .item-list li {
+      font-size: 11.5px; font-weight: 500; color: #475569;
+      padding: 4px 0 4px 14px; position: relative; line-height: 1.4;
+    }
+    .item-list li::before {
+      content: ''; position: absolute; left: 0; top: 50%;
+      transform: translateY(-50%); width: 5px; height: 5px; border-radius: 50%;
+    }
+
+    /* ── BLUE THEME ──────────────────────────────────────────────── */
+    .blue { background: #eff6ff; border: 1.5px solid #bfdbfe; }
+    .blue .box-title { color: #1e40af; }
+    .blue .box-icon { background: #dbeafe; }
+    .blue .box-icon svg { color: #1d4ed8; stroke: #1d4ed8; }
+    .blue .item-list li::before { background: #3b82f6; }
+
+    /* ── GREEN THEME ─────────────────────────────────────────────── */
+    .green { background: #f0fdf4; border: 1.5px solid #bbf7d0; }
+    .green .box-title { color: #166534; }
+    .green .box-icon { background: #dcfce7; }
+    .green .box-icon svg { color: #16a34a; stroke: #16a34a; }
+    .green .item-list li::before { background: #22c55e; }
+
+    /* ── ORANGE THEME ────────────────────────────────────────────── */
+    .orange { background: #fff7ed; border: 1.5px solid #fed7aa; }
+    .orange .box-title { color: #9a3412; }
+    .orange .box-icon { background: #ffedd5; }
+    .orange .box-icon svg { color: #ea580c; stroke: #ea580c; }
+    .orange .item-list li::before { background: #f97316; }
+
+    /* ── PURPLE THEME ────────────────────────────────────────────── */
+    .purple { background: #faf5ff; border: 1.5px solid #e9d5ff; }
+    .purple .box-title { color: #6b21a8; }
+    .purple .box-icon { background: #f3e8ff; }
+    .purple .box-icon svg { color: #9333ea; stroke: #9333ea; }
+    .purple .item-list li::before { background: #a855f7; }
+
+    /* ── CYAN THEME ──────────────────────────────────────────────── */
+    .cyan { background: #ecfeff; border: 1.5px solid #a5f3fc; }
+    .cyan .box-title { color: #164e63; }
+    .cyan .box-icon { background: #cffafe; }
+    .cyan .box-icon svg { color: #0891b2; stroke: #0891b2; }
+    .cyan .item-list li::before { background: #06b6d4; }
+
+    /* ── ROSE THEME ──────────────────────────────────────────────── */
+    .rose { background: #fff1f2; border: 1.5px solid #fecdd3; }
+    .rose .box-title { color: #9f1239; }
+    .rose .box-icon { background: #ffe4e6; }
+    .rose .box-icon svg { color: #e11d48; stroke: #e11d48; }
+    .rose .item-list li::before { background: #f43f5e; }
+
+    /* ── INDIGO THEME ────────────────────────────────────────────── */
+    .indigo { background: #eef2ff; border: 1.5px solid #c7d2fe; }
+    .indigo .box-title { color: #3730a3; }
+    .indigo .box-icon { background: #e0e7ff; }
+    .indigo .box-icon svg { color: #4f46e5; stroke: #4f46e5; }
+    .indigo .item-list li::before { background: #6366f1; }
+
+    /* ── CENTRAL ENGINE ──────────────────────────────────────────── */
+    .engine-wrap {
+      background: linear-gradient(135deg, #0f2b5e, #1a56db);
+      border-radius: 18px; padding: 26px 36px;
+      color: #fff; position: relative; overflow: hidden;
+    }
+    .engine-wrap::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.06) 0%, transparent 60%);
+    }
+    .engine-title {
+      font-size: 18px; font-weight: 800; text-align: center;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: 20px; position: relative; z-index: 1;
+    }
+    .engine-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      gap: 10px; position: relative; z-index: 1;
+    }
+    .engine-chip {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px; padding: 12px 8px; text-align: center;
+      font-size: 10.5px; font-weight: 600; transition: background .2s;
+    }
+    .engine-chip:hover { background: rgba(255,255,255,0.22); }
+    .engine-chip .ec-icon { font-size: 22px; margin-bottom: 6px; }
+    .engine-chip .ec-label { color: #e0eeff; line-height: 1.3; }
+
+    /* ── ARROW CONNECTOR ─────────────────────────────────────────── */
+    .arrow-row {
+      display: flex; align-items: center; justify-content: center;
+      margin: 6px 0;
+    }
+    .arrow-col { display: flex; flex-direction: column; align-items: center; margin: 0 auto; }
+    .arrow-svg { display: block; }
+    .arrow-label {
+      font-size: 10px; font-weight: 600; color: #64748b; background: #fff;
+      border: 1px solid #e2e8f0; border-radius: 20px;
+      padding: 2px 10px; margin-top: -2px;
+    }
+
+    /* Large center arrows */
+    .big-arrow-row {
+      display: flex; justify-content: space-around;
+      padding: 0 60px; margin: 4px 0;
+    }
+    .big-arrow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .big-arrow-line {
+      width: 3px; height: 38px;
+    }
+    .big-arrow-head {
+      width: 0; height: 0; border-left: 8px solid transparent;
+      border-right: 8px solid transparent; margin-top: -1px;
+    }
+    .ba-blue  .big-arrow-line { background: #1a56db; }
+    .ba-blue  .big-arrow-head { border-top: 12px solid #1a56db; }
+    .ba-green .big-arrow-line { background: #16a34a; }
+    .ba-green .big-arrow-head { border-top: 12px solid #16a34a; }
+    .ba-orange.big-arrow-line { background: #ea580c; }
+    .ba-orange.big-arrow-head { border-top: 12px solid #ea580c; }
+
+    /* ── DB SECTION ──────────────────────────────────────────────── */
+    .db-section {
+      display: flex; gap: 14px; align-items: stretch;
+    }
+    .db-cylinder {
+      background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);
+      border: 2px solid #c4b5fd; border-radius: 14px;
+      padding: 20px 24px; flex: 1.4; position: relative; overflow: hidden;
+    }
+    .db-cylinder::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 6px; background: linear-gradient(90deg, #7c3aed, #a855f7, #c084fc);
+      border-radius: 12px 12px 0 0;
+    }
+    .db-title {
+      font-size: 15px; font-weight: 800; color: #5b21b6;
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px; margin-top: 8px;
+    }
+    .db-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .db-table {
+      background: #fff; border: 1.5px solid #ddd6fe;
+      border-radius: 8px; padding: 8px 12px;
+      font-size: 11px; font-weight: 600; color: #5b21b6;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .db-table .tbl-icon { font-size: 15px; }
+    .db-info {
+      margin-top: 14px; padding: 10px 14px;
+      background: #ede9fe; border-radius: 8px;
+      font-size: 10.5px; color: #6d28d9; font-weight: 600;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* ── SECURITY BAND ───────────────────────────────────────────── */
+    .security-band {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border-radius: 14px; padding: 18px 28px;
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    .sec-title {
+      font-size: 13px; font-weight: 800; color: #f1f5f9;
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .sec-items { display: flex; gap: 10px; flex-wrap: wrap; flex: 1; }
+    .sec-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px; padding: 5px 12px;
+      font-size: 11px; font-weight: 600; color: #cbd5e1;
+    }
+    .sec-chip .s-dot { width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; }
+
+    /* ── FLOW BANNER ─────────────────────────────────────────────── */
+    .flow-banner {
+      background: #f8faff; border: 1.5px solid #e2e8f0;
+      border-radius: 14px; padding: 18px 28px; margin-top: 14px;
+    }
+    .flow-banner-title {
+      font-size: 12px; font-weight: 700; color: #334155;
+      text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px;
+    }
+    .flow-paths {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    }
+    .flow-path { font-size: 11px; color: #475569; }
+    .flow-path-title {
+      font-size: 10.5px; font-weight: 700; color: #1e40af;
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+    }
+    .flow-step {
+      display: flex; align-items: center; gap: 6px; padding: 3px 0;
+      font-size: 11px; font-weight: 500; color: #334155;
+    }
+    .flow-step .arr { color: #1a56db; font-weight: 700; }
+
+    /* ── TECH STACK BAR ──────────────────────────────────────────── */
+    .tech-bar {
+      background: linear-gradient(90deg, #f8faff, #eff6ff, #f0fdf4, #faf5ff);
+      border: 1.5px solid #e2e8f0; border-radius: 12px;
+      padding: 14px 28px; margin-top: 12px;
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    .tech-label { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; }
+    .tech-items { display: flex; gap: 10px; flex-wrap: wrap; }
+    .tech-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: #fff; border: 1.5px solid #e2e8f0;
+      border-radius: 20px; padding: 4px 12px;
+      font-size: 11.5px; font-weight: 600; color: #334155;
+    }
+    .tech-pill .tp-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── FOOTER ──────────────────────────────────────────────────── */
+    .diagram-footer {
+      background: #f8faff; border-top: 1px solid #e2e8f0;
+      padding: 16px 48px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-left { font-size: 11.5px; color: #94a3b8; font-weight: 500; }
+    .footer-right { font-size: 11px; color: #94a3b8; font-family: 'JetBrains Mono', monospace; }
+
+    /* ── BIDIRECTIONAL ARROWS ─────────────────────────────────────── */
+    .bidir-arrow {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 4px 0; gap: 2px;
+    }
+    .bidir-line { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #7c3aed; }
+
+    /* ── API ENDPOINT PILLS ───────────────────────────────────────── */
+    .endpoint-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .ep-pill {
+      font-size: 9.5px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+      border-radius: 4px; padding: 2px 8px;
+    }
+    .ep-get  { background: #dbeafe; color: #1d4ed8; }
+    .ep-post { background: #dcfce7; color: #166534; }
+    .ep-put  { background: #fef3c7; color: #92400e; }
+    .ep-del  { background: #ffe4e6; color: #9f1239; }
+
+    /* ── SPACER ───────────────────────────────────────────────────── */
+    .spacer { height: 8px; }
+    .spacer-sm { height: 4px; }
+
+    /* ── FULL-WIDTH BOX ───────────────────────────────────────────── */
+    .full-box { width: 100%; }
+
+    /* ── ROLE CHIPS ───────────────────────────────────────────────── */
+    .role-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .role-chip {
+      font-size: 10px; font-weight: 700; border-radius: 20px; padding: 2px 10px;
+    }
+    .rc-seeker  { background: #dbeafe; color: #1e40af; }
+    .rc-employer{ background: #dcfce7; color: #166534; }
+    .rc-admin   { background: #fef3c7; color: #92400e; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .diagram-wrapper { box-shadow: none; border-radius: 0; width: 100%; }
+      .box:hover { transform: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="diagram-wrapper">
+
+  <!-- ═══ HEADER ═══════════════════════════════════════════════════════ -->
+  <div class="diagram-header">
+    <div class="header-left">
+      <div class="header-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Backend Architecture Diagram
+      </div>
+      <div class="header-title">Online Job Portal <span>System</span></div>
+      <div class="header-subtitle">Python Flask · SQLite · RESTful API · Role-Based Access Control</div>
+    </div>
+    <div class="header-right">
+      <div class="tech-badge"><span class="dot dot-green"></span>Backend: Python Flask</div>
+      <div class="tech-badge"><span class="dot dot-blue"></span>Database: SQLite (JobPortal.db)</div>
+      <div class="tech-badge"><span class="dot dot-orange"></span>Auth: JWT / Flask Sessions</div>
+      <div class="tech-badge"><span class="dot dot-purple"></span>ORM: SQLAlchemy</div>
+    </div>
+  </div>
+
+  <!-- ═══ LEGEND BAR ════════════════════════════════════════════════════ -->
+  <div class="legend-bar">
+    <span class="legend-title">Flow Legend:</span>
+    <div class="legend-item"><div class="legend-line ll-req"></div> HTTP Request</div>
+    <div class="legend-item"><div class="legend-line ll-res"></div> HTTP Response</div>
+    <div class="legend-item"><div class="legend-line ll-db"></div> DB Read/Write</div>
+    <div class="legend-item"><div class="legend-line ll-notif"></div> Notification Event</div>
+    <div class="legend-item" style="margin-left:auto;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a56db" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      &nbsp;Version 1.0 &nbsp;|&nbsp; Final Year Project Documentation
+    </div>
+  </div>
+
+  <!-- ═══ BODY ══════════════════════════════════════════════════════════ -->
+  <div class="diagram-body">
+
+    <!-- ─── LAYER 1 : CLIENT / FRONTEND ───────────────────────────── -->
+    <div class="layer-label">Layer 1 — Client / Frontend</div>
+    <div class="row">
+      <!-- Job Seekers -->
+      <div class="box blue" style="flex:1.1">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+          </div>
+          👤 Job Seekers
+        </div>
+        <ul class="item-list">
+          <li>Register / Login</li>
+          <li>Profile &amp; Resume Management</li>
+          <li>Advanced Job Search</li>
+          <li>Apply &amp; Track Applications</li>
+        </ul>
+      </div>
+      <!-- Employers -->
+      <div class="box green" style="flex:1.1">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          </div>
+          🏢 Employers / Recruiters
+        </div>
+        <ul class="item-list">
+          <li>Company Registration / Login</li>
+          <li>Post &amp; Manage Jobs</li>
+          <li>Review Candidates</li>
+          <li>Applicant Tracking</li>
+        </ul>
+      </div>
+      <!-- Administrator -->
+      <div class="box orange" style="flex:1.1">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          🛡 Administrator
+        </div>
+        <ul class="item-list">
+          <li>Employer Verification</li>
+          <li>User &amp; Content Moderation</li>
+          <li>Analytics Dashboard</li>
+          <li>Report Generation</li>
+        </ul>
+      </div>
+      <!-- Frontend Tech -->
+      <div class="box indigo" style="flex:0.8">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </div>
+          💻 Frontend Stack
+        </div>
+        <ul class="item-list">
+          <li>HTML5 / CSS3</li>
+          <li>JavaScript (ES6+)</li>
+          <li>Bootstrap 5</li>
+          <li>Jinja2 Templates</li>
+          <li>Fetch / AJAX</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ─── ARROWS DOWN ────────────────────────────────────────────── -->
+    <div class="big-arrow-row" style="padding: 0 120px;">
+      <div class="big-arrow ba-blue">
+        <div class="big-arrow-line"></div>
+        <div class="big-arrow-head"></div>
+      </div>
+      <div class="big-arrow ba-green">
+        <div class="big-arrow-line"></div>
+        <div class="big-arrow-head"></div>
+      </div>
+      <div class="big-arrow ba-orange">
+        <div class="big-arrow-line"></div>
+        <div class="big-arrow-head"></div>
+      </div>
+      <div class="big-arrow" style="visibility:hidden">
+        <div class="big-arrow-line" style="background:#ccc"></div>
+        <div class="big-arrow-head" style="border-top-color:#ccc"></div>
+      </div>
+    </div>
+
+    <!-- ─── LAYER 2 : API LAYER ────────────────────────────────────── -->
+    <div class="layer-label">Layer 2 — API Layer (Flask RESTful Backend)</div>
+    <div class="row">
+      <!-- REST API Gateway -->
+      <div class="box blue full-box">
+        <div class="box-title" style="font-size:14px;">
+          <div class="box-icon" style="width:34px;height:34px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          🌐 Flask REST API Gateway &nbsp;&mdash;&nbsp; <span style="font-size:11px;font-weight:500;color:#3b82f6;">Base URL: http://localhost:5000/api</span>
+        </div>
+        <div class="row" style="gap:12px;">
+          <!-- Auth API -->
+          <div style="flex:1;background:#fff;border:1.5px solid #bfdbfe;border-radius:10px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:700;color:#1e40af;margin-bottom:8px;">🔐 Auth API</div>
+            <div class="endpoint-row">
+              <span class="ep-pill ep-post">POST /register</span>
+              <span class="ep-pill ep-post">POST /login</span>
+              <span class="ep-pill ep-post">POST /logout</span>
+              <span class="ep-pill ep-get">GET /profile</span>
+              <span class="ep-pill ep-put">PUT /password</span>
+            </div>
+          </div>
+          <!-- Job API -->
+          <div style="flex:1;background:#fff;border:1.5px solid #bbf7d0;border-radius:10px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:700;color:#166534;margin-bottom:8px;">💼 Job Management API</div>
+            <div class="endpoint-row">
+              <span class="ep-pill ep-get">GET /jobs</span>
+              <span class="ep-pill ep-post">POST /jobs</span>
+              <span class="ep-pill ep-put">PUT /jobs/:id</span>
+              <span class="ep-pill ep-del">DEL /jobs/:id</span>
+              <span class="ep-pill ep-get">GET /jobs/search</span>
+            </div>
+          </div>
+          <!-- Application API -->
+          <div style="flex:1;background:#fff;border:1.5px solid #fed7aa;border-radius:10px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:700;color:#9a3412;margin-bottom:8px;">📋 Application API</div>
+            <div class="endpoint-row">
+              <span class="ep-pill ep-post">POST /apply</span>
+              <span class="ep-pill ep-get">GET /applications</span>
+              <span class="ep-pill ep-put">PUT /app/:id/status</span>
+              <span class="ep-pill ep-get">GET /app/:id</span>
+            </div>
+          </div>
+          <!-- Resume API -->
+          <div style="flex:1;background:#fff;border:1.5px solid #e9d5ff;border-radius:10px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:700;color:#6b21a8;margin-bottom:8px;">📄 Resume API</div>
+            <div class="endpoint-row">
+              <span class="ep-pill ep-post">POST /resume/upload</span>
+              <span class="ep-pill ep-get">GET /resume/:id</span>
+              <span class="ep-pill ep-put">PUT /resume/:id</span>
+              <span class="ep-pill ep-del">DEL /resume/:id</span>
+            </div>
+          </div>
+          <!-- Admin API -->
+          <div style="flex:1;background:#fff;border:1.5px solid #fecdd3;border-radius:10px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:700;color:#9f1239;margin-bottom:8px;">⚙️ Admin API</div>
+            <div class="endpoint-row">
+              <span class="ep-pill ep-get">GET /admin/users</span>
+              <span class="ep-pill ep-put">PUT /verify/:id</span>
+              <span class="ep-pill ep-del">DEL /user/:id</span>
+              <span class="ep-pill ep-get">GET /analytics</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ARROWS DOWN ────────────────────────────────────────────── -->
+    <div class="arrow-row">
+      <div class="arrow-col">
+        <svg class="arrow-svg" width="20" height="34" viewBox="0 0 20 34"><line x1="10" y1="0" x2="10" y2="24" stroke="#1a56db" stroke-width="2.5"/><polygon points="10,34 4,20 16,20" fill="#1a56db"/></svg>
+        <span class="arrow-label">Routes to Service Layer</span>
+      </div>
+    </div>
+
+    <!-- ─── LAYER 3 : SERVICE LAYER ────────────────────────────────── -->
+    <div class="layer-label">Layer 3 — Microservice Layer (Business Services)</div>
+    <div class="row">
+      <!-- Auth Service -->
+      <div class="box blue">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          🔐 Authentication Service
+        </div>
+        <ul class="item-list">
+          <li>User Registration</li>
+          <li>Login Validation</li>
+          <li>Password Hashing (bcrypt)</li>
+          <li>JWT Token Generation</li>
+          <li>Session Management</li>
+          <li>RBAC Middleware</li>
+        </ul>
+        <div class="role-chips">
+          <span class="role-chip rc-seeker">Job Seeker</span>
+          <span class="role-chip rc-employer">Employer</span>
+          <span class="role-chip rc-admin">Admin</span>
+        </div>
+      </div>
+
+      <!-- Job Service -->
+      <div class="box green">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          </div>
+          💼 Job Management Service
+        </div>
+        <ul class="item-list">
+          <li>Create Job Posting</li>
+          <li>Update / Delete Posting</li>
+          <li>Advanced Job Search</li>
+          <li>Keyword &amp; Location Filters</li>
+          <li>Salary &amp; Type Filters</li>
+          <li>Job Recommendation Logic</li>
+        </ul>
+      </div>
+
+      <!-- Application Service -->
+      <div class="box orange">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          📋 Application Management
+        </div>
+        <ul class="item-list">
+          <li>Submit Application</li>
+          <li>Track Application Status</li>
+          <li>Candidate Shortlisting</li>
+          <li>Application Review</li>
+          <li>Interview Scheduling</li>
+          <li>Status Update Events</li>
+        </ul>
+      </div>
+
+      <!-- Resume Service -->
+      <div class="box purple">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+          </div>
+          📄 Resume Management
+        </div>
+        <ul class="item-list">
+          <li>Resume Upload (PDF/DOCX)</li>
+          <li>Secure File Storage</li>
+          <li>Resume Retrieval</li>
+          <li>Profile Builder</li>
+          <li>Version Management</li>
+        </ul>
+      </div>
+
+      <!-- Notification Service -->
+      <div class="box cyan">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          🔔 Notification Service
+        </div>
+        <ul class="item-list">
+          <li>Email Alerts (SMTP)</li>
+          <li>Application Status Updates</li>
+          <li>Interview Invitations</li>
+          <li>Recruiter Messages</li>
+          <li>System Announcements</li>
+        </ul>
+      </div>
+
+      <!-- Admin Service -->
+      <div class="box rose">
+        <div class="box-title">
+          <div class="box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          ⚙️ Admin Service
+        </div>
+        <ul class="item-list">
+          <li>Employer Verification</li>
+          <li>User Monitoring</li>
+          <li>Content Moderation</li>
+          <li>Report Generation</li>
+          <li>Analytics Dashboard</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ─── ARROWS DOWN ────────────────────────────────────────────── -->
+    <div class="arrow-row">
+      <div class="arrow-col">
+        <svg class="arrow-svg" width="20" height="34" viewBox="0 0 20 34"><line x1="10" y1="0" x2="10" y2="24" stroke="#1a56db" stroke-width="2.5"/><polygon points="10,34 4,20 16,20" fill="#1a56db"/></svg>
+        <span class="arrow-label">Delegates to Business Logic</span>
+      </div>
+    </div>
+
+    <!-- ─── LAYER 4 : BUSINESS LOGIC ENGINE ────────────────────────── -->
+    <div class="layer-label">Layer 4 — Python Business Logic Engine</div>
+    <div class="engine-wrap">
+      <div class="engine-title">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#60c5ff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        🐍 Python Business Logic Engine — Core Processing Hub
+      </div>
+      <div class="engine-grid">
+        <div class="engine-chip">
+          <div class="ec-icon">🔐</div>
+          <div class="ec-label">Authentication Processing</div>
+        </div>
+        <div class="engine-chip">
+          <div class="ec-icon">💼</div>
+          <div class="ec-label">Job Processing &amp; Matching</div>
+        </div>
+        <div class="engine-chip">
+          <div class="ec-icon">📋</div>
+          <div class="ec-label">Application Processing</div>
+        </div>
+        <div class="engine-chip">
+          <div class="ec-icon">📄</div>
+          <div class="ec-label">Resume Processing</div>
+        </div>
+        <div class="engine-chip">
+          <div class="ec-icon">🔔</div>
+          <div class="ec-label">Notification Processing</div>
+        </div>
+        <div class="engine-chip">
+          <div class="ec-icon">📊</div>
+          <div class="ec-label">Analytics &amp; Reporting</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── BI-DIR ARROWS ──────────────────────────────────────────── -->
+    <div class="bidir-arrow" style="margin: 10px 0;">
+      <svg width="60" height="48" viewBox="0 0 60 48">
+        <!-- down arrow -->
+        <line x1="20" y1="4" x2="20" y2="36" stroke="#7c3aed" stroke-width="2.5"/>
+        <polygon points="20,44 14,30 26,30" fill="#7c3aed"/>
+        <!-- up arrow -->
+        <line x1="40" y1="44" x2="40" y2="12" stroke="#7c3aed" stroke-width="2.5"/>
+        <polygon points="40,4 34,18 46,18" fill="#7c3aed"/>
+      </svg>
+      <span style="font-size:10.5px;font-weight:700;color:#7c3aed;background:#f5f3ff;border:1px solid #e9d5ff;border-radius:20px;padding:2px 14px;">↕ Bi-directional Data Exchange (SQLAlchemy ORM)</span>
+    </div>
+
+    <!-- ─── LAYER 5 : DATABASE ─────────────────────────────────────── -->
+    <div class="layer-label">Layer 5 — Database Layer</div>
+    <div class="db-section">
+      <!-- SQLite DB -->
+      <div class="db-cylinder">
+        <div class="db-title">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          🗄 SQLite Database &mdash; JobPortal.db
+        </div>
+        <div class="db-grid">
+          <div class="db-table"><span class="tbl-icon">👤</span>Users</div>
+          <div class="db-table"><span class="tbl-icon">🏢</span>Employers</div>
+          <div class="db-table"><span class="tbl-icon">🛡</span>Admins</div>
+          <div class="db-table"><span class="tbl-icon">💼</span>Jobs</div>
+          <div class="db-table"><span class="tbl-icon">📋</span>Applications</div>
+          <div class="db-table"><span class="tbl-icon">📄</span>Resumes</div>
+          <div class="db-table"><span class="tbl-icon">🔔</span>Notifications</div>
+          <div class="db-table"><span class="tbl-icon">📝</span>ActivityLogs</div>
+        </div>
+        <div class="db-info">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Managed by SQLAlchemy ORM · ACID Compliant · Embedded &amp; Lightweight
+        </div>
+      </div>
+
+      <!-- Notification flow + Security Panel -->
+      <div style="display:flex;flex-direction:column;gap:14px;flex:1;">
+        <!-- Security Layer -->
+        <div class="security-band">
+          <div class="sec-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            🔒 Security Layer
+          </div>
+          <div class="sec-items">
+            <div class="sec-chip"><span class="s-dot"></span>Password Hashing (bcrypt)</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#a3e635;"></span>JWT Token Auth</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#fbbf24;"></span>Session Protection</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#f87171;"></span>SQL Injection Prevention</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#c084fc;"></span>Input Validation</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#34d399;"></span>Data Encryption</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#60a5fa;"></span>HTTPS / TLS</div>
+            <div class="sec-chip"><span class="s-dot" style="background:#fb923c;"></span>Role-Based Access Control</div>
+          </div>
+        </div>
+
+        <!-- Notification output -->
+        <div class="box cyan" style="flex:1;margin-bottom:0;">
+          <div class="box-title">
+            <div class="box-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            🔔 Notification Output Layer
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div style="background:#fff;border:1.5px solid #a5f3fc;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:600;color:#164e63;">📧 Email Alerts (SMTP)</div>
+            <div style="background:#fff;border:1.5px solid #a5f3fc;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:600;color:#164e63;">📱 Application Updates</div>
+            <div style="background:#fff;border:1.5px solid #a5f3fc;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:600;color:#164e63;">📅 Interview Invitations</div>
+            <div style="background:#fff;border:1.5px solid #a5f3fc;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:600;color:#164e63;">💬 Recruiter Messages</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── DATA FLOW PATHS ────────────────────────────────────────── -->
+    <div class="flow-banner">
+      <div class="flow-banner-title">📡 Complete Request / Response Data Flows</div>
+      <div class="flow-paths">
+        <!-- Flow 1 -->
+        <div class="flow-path">
+          <div class="flow-path-title">👤 Job Seeker Flow</div>
+          <div class="flow-step"><span class="arr">▶</span> Browser / Frontend</div>
+          <div class="flow-step"><span class="arr">▶</span> Flask REST API</div>
+          <div class="flow-step"><span class="arr">▶</span> Auth / Job / App Service</div>
+          <div class="flow-step"><span class="arr">▶</span> Business Logic Engine</div>
+          <div class="flow-step"><span class="arr">▶</span> SQLite Database</div>
+          <div class="flow-step"><span class="arr">◀</span> JSON Response</div>
+        </div>
+        <!-- Flow 2 -->
+        <div class="flow-path">
+          <div class="flow-path-title">🏢 Employer Flow</div>
+          <div class="flow-step"><span class="arr">▶</span> Employer Dashboard</div>
+          <div class="flow-step"><span class="arr">▶</span> Job Management API</div>
+          <div class="flow-step"><span class="arr">▶</span> Job Service</div>
+          <div class="flow-step"><span class="arr">▶</span> Business Logic Engine</div>
+          <div class="flow-step"><span class="arr">▶</span> SQLite Database</div>
+          <div class="flow-step"><span class="arr">◀</span> Confirmation Response</div>
+        </div>
+        <!-- Flow 3 -->
+        <div class="flow-path">
+          <div class="flow-path-title">🛡 Admin Flow</div>
+          <div class="flow-step"><span class="arr">▶</span> Admin Panel</div>
+          <div class="flow-step"><span class="arr">▶</span> Admin API</div>
+          <div class="flow-step"><span class="arr">▶</span> Admin Service</div>
+          <div class="flow-step"><span class="arr">▶</span> Business Logic Engine</div>
+          <div class="flow-step"><span class="arr">▶</span> SQLite Database</div>
+          <div class="flow-step"><span class="arr">◀</span> Analytics / Report</div>
+        </div>
+        <!-- Flow 4 -->
+        <div class="flow-path">
+          <div class="flow-path-title">🔔 Notification Flow</div>
+          <div class="flow-step"><span class="arr">▶</span> DB Event / Trigger</div>
+          <div class="flow-step"><span class="arr">▶</span> Business Logic Engine</div>
+          <div class="flow-step"><span class="arr">▶</span> Notification Service</div>
+          <div class="flow-step"><span class="arr">▶</span> Email / In-App Alert</div>
+          <div class="flow-step"><span class="arr">▶</span> Job Seekers / Employers</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── TECH STACK BAR ─────────────────────────────────────────── -->
+    <div class="tech-bar">
+      <div class="tech-label">Tech Stack</div>
+      <div class="tech-items">
+        <div class="tech-pill"><span class="tp-dot" style="background:#f97316;"></span>Python 3.x</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#1a56db;"></span>Flask Framework</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#7c3aed;"></span>SQLite (JobPortal.db)</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#16a34a;"></span>SQLAlchemy ORM</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#0891b2;"></span>Flask-JWT-Extended</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#9333ea;"></span>Flask-Bcrypt</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#e11d48;"></span>Flask-Login</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#ca8a04;"></span>Jinja2</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#0f172a;"></span>Bootstrap 5</div>
+        <div class="tech-pill"><span class="tp-dot" style="background:#64748b;"></span>HTML5 / CSS3 / JS</div>
+      </div>
+    </div>
+
+  </div><!-- /diagram-body -->
+
+  <!-- ═══ FOOTER ════════════════════════════════════════════════════════ -->
+  <div class="diagram-footer">
+    <div class="footer-left">
+      🎓 Final Year Engineering Project &nbsp;|&nbsp; Backend Architecture Diagram &nbsp;|&nbsp; Online Job Portal System
+    </div>
+    <div class="footer-right">
+      Python Flask + SQLite + SQLAlchemy &nbsp;·&nbsp; v1.0
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

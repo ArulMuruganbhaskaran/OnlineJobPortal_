@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% block title %}Analytics – Admin{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <aside class="dash-sidebar" style="background:linear-gradient(180deg,#1e1b4b 0%,#312e81 100%)">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">{{ current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ current_user.name }}</div>
+      <div class="sidebar-role" style="color:#a5b4fc"><i class="bi bi-shield-fill-check me-1"></i>Super Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('admin.dashboard') }}"  class="sidebar-link"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('admin.users') }}"      class="sidebar-link"><i class="bi bi-people"></i>Manage Users</a>
+      <a href="{{ url_for('admin.employers') }}"  class="sidebar-link"><i class="bi bi-building"></i>Employers</a>
+      <a href="{{ url_for('admin.jobs') }}"       class="sidebar-link"><i class="bi bi-briefcase"></i>All Jobs</a>
+      <a href="{{ url_for('admin.analytics') }}"  class="sidebar-link active"><i class="bi bi-bar-chart-line"></i>Analytics</a>
+      <hr/>
+      <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <h4 class="dash-page-title"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Platform Analytics</h4>
+      <span class="badge bg-primary py-2 px-3"><i class="bi bi-graph-up me-1"></i>Live Data</span>
+    </div>
+
+    <!-- Chart Row 1 -->
+    <div class="row g-4 mb-4">
+      <!-- Jobs by Category -->
+      <div class="col-lg-7">
+        <div class="dash-card h-100">
+          <div class="dash-card-header mb-3">
+            <h6><i class="bi bi-grid me-2 text-primary"></i>Jobs by Category</h6>
+          </div>
+          <canvas id="categoryChart" height="220"></canvas>
+        </div>
+      </div>
+      <!-- Jobs by Type -->
+      <div class="col-lg-5">
+        <div class="dash-card h-100">
+          <div class="dash-card-header mb-3">
+            <h6><i class="bi bi-pie-chart me-2 text-purple"></i>Jobs by Type</h6>
+          </div>
+          <canvas id="typeChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart Row 2 -->
+    <div class="row g-4 mb-4">
+      <!-- Application Status -->
+      <div class="col-lg-5">
+        <div class="dash-card h-100">
+          <div class="dash-card-header mb-3">
+            <h6><i class="bi bi-send me-2 text-success"></i>Application Status Breakdown</h6>
+          </div>
+          <canvas id="statusChart" height="240"></canvas>
+        </div>
+      </div>
+      <!-- Status Table -->
+      <div class="col-lg-7">
+        <div class="dash-card h-100">
+          <div class="dash-card-header mb-3">
+            <h6><i class="bi bi-table me-2 text-warning"></i>Detailed Breakdown</h6>
+          </div>
+          <div class="row g-3">
+            <!-- Category Table -->
+            <div class="col-md-6">
+              <p class="fw-600 small text-muted mb-2 text-uppercase" style="letter-spacing:.05em">By Category</p>
+              <table class="table table-sm">
+                <tbody>
+                  {% for cat, count in category_stats %}
+                  <tr>
+                    <td class="small fw-500">{{ cat or 'Uncategorised' }}</td>
+                    <td class="text-end"><span class="badge bg-primary rounded-pill">{{ count }}</span></td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="2" class="text-muted small text-center">No data</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <!-- Type & Status Tables -->
+            <div class="col-md-6">
+              <p class="fw-600 small text-muted mb-2 text-uppercase" style="letter-spacing:.05em">By Job Type</p>
+              <table class="table table-sm mb-3">
+                <tbody>
+                  {% for jtype, count in type_stats %}
+                  <tr>
+                    <td class="small fw-500">{{ jtype or '—' }}</td>
+                    <td class="text-end"><span class="badge bg-info text-dark rounded-pill">{{ count }}</span></td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="2" class="text-muted small text-center">No data</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              <p class="fw-600 small text-muted mb-2 text-uppercase" style="letter-spacing:.05em">Application Status</p>
+              <table class="table table-sm">
+                <tbody>
+                  {% for status, count in status_stats %}
+                  <tr>
+                    <td><span class="status-badge status-{{ status }}" style="font-size:.7rem">{{ status|capitalize }}</span></td>
+                    <td class="text-end fw-600">{{ count }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="2" class="text-muted small text-center">No data</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* ── Colour Palette ──────────────────────────────── */
+  const PALETTE = [
+    '#6366f1','#8b5cf6','#ec4899','#f59e0b',
+    '#10b981','#3b82f6','#ef4444','#14b8a6',
+    '#f97316','#84cc16'
+  ];
+
+  const defaultFont = { family: 'Inter, sans-serif', size: 12 };
+  Chart.defaults.font = defaultFont;
+
+  /* ── Category Bar Chart ──────────────────────────── */
+  const catLabels = {{ category_stats | map(attribute=0) | list | tojson }};
+  const catData   = {{ category_stats | map(attribute=1) | list | tojson }};
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+    data: {
+      labels: catLabels.map(l => l || 'Uncategorised'),
+      datasets: [{
+        label: 'Jobs',
+        data: catData,
+        backgroundColor: PALETTE,
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+
+  /* ── Job Type Doughnut ───────────────────────────── */
+  const typeLabels = {{ type_stats | map(attribute=0) | list | tojson }};
+  const typeData   = {{ type_stats | map(attribute=1) | list | tojson }};
+  new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: typeLabels.map(l => l || '—'),
+      datasets: [{
+        data: typeData,
+        backgroundColor: PALETTE,
+        borderWidth: 2,
+        borderColor: '#fff',
+        hoverOffset: 10,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '62%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 16 } }
+      }
+    }
+  });
+
+  /* ── Application Status Polar ────────────────────── */
+  const stLabels = {{ status_stats | map(attribute=0) | list | tojson }};
+  const stData   = {{ status_stats | map(attribute=1) | list | tojson }};
+  const stColors = {
+    pending: '#f59e0b', reviewed: '#3b82f6', shortlisted: '#10b981',
+    rejected: '#ef4444', hired: '#8b5cf6'
+  };
+  new Chart(document.getElementById('statusChart'), {
+    type: 'polarArea',
+    data: {
+      labels: stLabels.map(s => s.charAt(0).toUpperCase() + s.slice(1)),
+      datasets: [{
+        data: stData,
+        backgroundColor: stLabels.map(s => (stColors[s] || '#6366f1') + 'cc'),
+        borderColor:     stLabels.map(s => stColors[s] || '#6366f1'),
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 14 } }
+      },
+      scales: {
+        r: { ticks: { display: false }, grid: { color: '#e2e8f0' } }
+      }
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}{{ job.title }} – Online Job Portal{% endblock %}
+{% block content %}
+<div class="page-header-sm">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.jobs') }}">Jobs</a></li>
+        <li class="breadcrumb-item active">{{ job.title }}</li>
+      </ol>
+    </nav>
+    <h1 class="page-title">{{ job.title }}</h1>
+  </div>
+</div>
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="detail-card">
+        {% if not job.is_active %}
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4 border-0 shadow-sm" style="background:#fef3c7;color:#92400e;border-radius:var(--radius-sm)">
+          <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+          <div>
+            <strong class="fw-700">Listing Inactive:</strong> This job has been deactivated by the employer or administrator and is no longer accepting new applications.
+          </div>
+        </div>
+        {% endif %}
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div class="company-avatar-lg">{{ job.employer.company_name[0].upper() }}</div>
+          <div>
+            <h5 class="mb-0 fw-700">{{ job.employer.company_name }}</h5>
+            <span class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ job.location or 'Location N/A' }}</span>
+          </div>
+          <span class="ms-auto job-type-badge {{ job.job_type|lower|replace(' ','-') }}">{{ job.job_type }}</span>
+        </div>
+        <h4 class="fw-800 mb-3">Job Description</h4>
+        <p class="text-muted lh-lg">{{ job.description }}</p>
+        {% if job.requirements %}
+        <h5 class="fw-700 mt-4 mb-2">Requirements</h5>
+        <p class="text-muted lh-lg">{{ job.requirements }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="detail-sidebar sticky-top" style="top:80px">
+        <div class="sidebar-card mb-3">
+          <h6 class="fw-700 mb-3">Job Overview</h6>
+          <ul class="overview-list">
+            <li><i class="bi bi-briefcase text-primary"></i><span><strong>Type:</strong> {{ job.job_type }}</span></li>
+            <li><i class="bi bi-geo-alt text-success"></i><span><strong>Location:</strong> {{ job.location or 'N/A' }}</span></li>
+            <li><i class="bi bi-folder text-warning"></i><span><strong>Category:</strong> {{ job.category or 'N/A' }}</span></li>
+            <li><i class="bi bi-clock text-info"></i><span><strong>Experience:</strong> {{ job.experience or 'N/A' }}</span></li>
+            {% if job.salary_min and job.salary_max %}
+            <li><i class="bi bi-currency-rupee text-danger"></i><span><strong>Salary:</strong> ₹{{ '{:,}'.format(job.salary_min) }} – ₹{{ '{:,}'.format(job.salary_max) }}/mo</span></li>
+            {% endif %}
+            {% if job.deadline %}
+            <li><i class="bi bi-calendar-x text-danger"></i><span><strong>Deadline:</strong> {{ job.deadline.strftime('%d %b %Y') }}</span></li>
+            {% endif %}
+            <li><i class="bi bi-eye text-secondary"></i><span><strong>Views:</strong> {{ job.views }}</span></li>
+          </ul>
+        </div>
+        <div class="sidebar-card">
+          {% if not job.is_active %}
+            <button class="btn btn-secondary w-100 btn-lg" disabled><i class="bi bi-lock-fill me-1"></i>Listing Closed</button>
+          {% elif current_user.is_authenticated and current_user.role == 'seeker' %}
+            {% if already_applied %}
+            <div class="alert alert-success text-center mb-0"><i class="bi bi-check-circle me-2"></i>Already Applied!</div>
+            {% else %}
+            <a href="{{ url_for('seeker.apply', job_id=job.id) }}" class="btn btn-primary w-100 btn-lg">Apply Now <i class="bi bi-arrow-right ms-1"></i></a>
+            {% endif %}
+          {% elif not current_user.is_authenticated %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary w-100 btn-lg">Login to Apply</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary w-100 mt-2">Register Free</a>
+          {% else %}
+          <div class="alert alert-info mb-0 text-center small">Only job seekers can apply.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

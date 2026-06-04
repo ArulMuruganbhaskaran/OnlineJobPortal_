@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard – JobPortal{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="dash-sidebar" style="background:linear-gradient(180deg,#1e1b4b 0%,#312e81 100%)">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">{{ current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ current_user.name }}</div>
+      <div class="sidebar-role" style="color:#a5b4fc"><i class="bi bi-shield-fill-check me-1"></i>Super Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('admin.dashboard') }}"  class="sidebar-link active"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('admin.users') }}"      class="sidebar-link"><i class="bi bi-people"></i>Manage Users</a>
+      <a href="{{ url_for('admin.employers') }}"  class="sidebar-link"><i class="bi bi-building"></i>Employers</a>
+      <a href="{{ url_for('admin.jobs') }}"       class="sidebar-link"><i class="bi bi-briefcase"></i>All Jobs</a>
+      <a href="{{ url_for('admin.analytics') }}"  class="sidebar-link"><i class="bi bi-bar-chart-line"></i>Analytics</a>
+      <hr/>
+      <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>
+        <h4 class="dash-page-title mb-0"><i class="bi bi-shield-check me-2 text-primary"></i>Admin Control Panel</h4>
+      </div>
+      <span class="badge bg-danger py-2 px-3"><i class="bi bi-lock-fill me-1"></i>Admin Access</span>
+    </div>
+
+    <!-- Platform Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="stat-card blue">   <div class="stat-icon"><i class="bi bi-people"></i></div>    <div class="stat-val">{{ stats.total_users }}</div>    <div class="stat-lbl">Total Users</div></div>
+      <div class="stat-card green">  <div class="stat-icon"><i class="bi bi-person-check"></i></div><div class="stat-val">{{ stats.total_seekers }}</div>  <div class="stat-lbl">Job Seekers</div></div>
+      <div class="stat-card orange"> <div class="stat-icon"><i class="bi bi-building"></i></div>   <div class="stat-val">{{ stats.total_employers }}</div><div class="stat-lbl">Employers</div></div>
+      <div class="stat-card purple"> <div class="stat-icon"><i class="bi bi-shield-check"></i></div><div class="stat-val">{{ stats.verified_emp }}</div>   <div class="stat-lbl">Verified</div></div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff">
+        <div class="stat-icon"><i class="bi bi-briefcase"></i></div><div class="stat-val">{{ stats.total_jobs }}</div><div class="stat-lbl">Total Jobs</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#065f46,#047857);color:#fff">
+        <div class="stat-icon"><i class="bi bi-briefcase-fill"></i></div><div class="stat-val">{{ stats.active_jobs }}</div><div class="stat-lbl">Active Jobs</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#7c2d12,#9a3412);color:#fff">
+        <div class="stat-icon"><i class="bi bi-send"></i></div><div class="stat-val">{{ stats.total_apps }}</div><div class="stat-lbl">Applications</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#4c1d95,#5b21b6);color:#fff">
+        <div class="stat-icon"><i class="bi bi-trophy"></i></div><div class="stat-val">{{ stats.hired }}</div><div class="stat-lbl">Hired</div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-2">
+      <!-- Pending Verifications -->
+      <div class="col-lg-5">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h6><i class="bi bi-clock-history me-2 text-warning"></i>Pending Verifications</h6>
+            <a href="{{ url_for('admin.employers') }}" class="small text-primary">View all</a>
+          </div>
+          {% if pending_emps %}
+            {% for emp in pending_emps %}
+            <div class="mini-job-card">
+              <div class="mini-job-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">{{ emp.company_name[0].upper() }}</div>
+              <div class="mini-job-info">
+                <div class="fw-600">{{ emp.company_name }}</div>
+                <div class="text-muted small">{{ emp.industry or 'No industry set' }}</div>
+              </div>
+              <div class="d-flex gap-1 ms-auto">
+                <a href="{{ url_for('admin.verify_employer', eid=emp.id) }}" class="btn btn-success btn-sm py-0 px-2" title="Verify"><i class="bi bi-check-lg"></i></a>
+                <a href="{{ url_for('admin.reject_employer', eid=emp.id) }}" class="btn btn-danger btn-sm py-0 px-2" title="Reject"><i class="bi bi-x-lg"></i></a>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+          <div class="empty-state-sm"><i class="bi bi-check-circle text-success"></i><p>All employers verified!</p></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent Users -->
+      <div class="col-lg-7">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h6><i class="bi bi-people me-2 text-primary"></i>Recent Registrations</h6>
+            <a href="{{ url_for('admin.users') }}" class="small text-primary">View all</a>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th></tr></thead>
+              <tbody>
+                {% for u in recent_users %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="mini-job-avatar" style="width:30px;height:30px;font-size:.8rem;flex-shrink:0">{{ u.name[0].upper() }}</div>
+                      <span class="fw-600">{{ u.name }}</span>
+                    </div>
+                  </td>
+                  <td class="text-muted small">{{ u.email }}</td>
+                  <td><span class="badge {{ 'bg-primary' if u.role=='seeker' else 'bg-warning text-dark' if u.role=='employer' else 'bg-danger' }}">{{ u.role | capitalize }}</span></td>
+                  <td class="text-muted small">{{ u.created_at.strftime('%d %b %Y') }}</td>
+                  <td><span class="status-badge {{ 'status-shortlisted' if u.is_active else 'status-rejected' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity Log -->
+      <div class="col-12">
+        <div class="dash-card">
+          <div class="dash-card-header"><h6><i class="bi bi-activity me-2 text-danger"></i>Recent Activity Log</h6></div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light"><tr><th>User</th><th>Action</th><th>Details</th><th>IP</th><th>Time</th></tr></thead>
+              <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                  <td class="fw-600 small">{{ log.user.name if log.user else '—' }}</td>
+                  <td><code class="text-primary small">{{ log.action }}</code></td>
+                  <td class="text-muted small">{{ log.details or '—' }}</td>
+                  <td class="text-muted small font-monospace">{{ log.ip_address or '—' }}</td>
+                  <td class="text-muted small">{{ log.created_at.strftime('%d %b %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

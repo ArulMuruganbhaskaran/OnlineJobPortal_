@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}All Jobs – Admin{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <aside class="dash-sidebar" style="background:linear-gradient(180deg,#1e1b4b 0%,#312e81 100%)">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" style="background:linear-gradient(135deg,#f59e0b,#d97706)">{{ current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ current_user.name }}</div>
+      <div class="sidebar-role" style="color:#a5b4fc"><i class="bi bi-shield-fill-check me-1"></i>Super Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('admin.dashboard') }}"  class="sidebar-link"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('admin.users') }}"      class="sidebar-link"><i class="bi bi-people"></i>Manage Users</a>
+      <a href="{{ url_for('admin.employers') }}"  class="sidebar-link"><i class="bi bi-building"></i>Employers</a>
+      <a href="{{ url_for('admin.jobs') }}"       class="sidebar-link active"><i class="bi bi-briefcase"></i>All Jobs</a>
+      <a href="{{ url_for('admin.analytics') }}"  class="sidebar-link"><i class="bi bi-bar-chart-line"></i>Analytics</a>
+      <hr/>
+      <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>
+        <h4 class="dash-page-title mb-0"><i class="bi bi-briefcase me-2 text-primary"></i>All Job Listings</h4>
+      </div>
+      <div class="d-flex gap-2 align-items-center">
+        <span class="badge bg-success py-2 px-3">{{ jobs | selectattr('is_active','eq',true) | list | length }} Active</span>
+        <span class="badge bg-secondary py-2 px-3">{{ jobs | selectattr('is_active','eq',false) | list | length }} Inactive</span>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="dash-card mb-4">
+      <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label fw-600">Search</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" name="q" class="form-control" value="{{ q or '' }}" placeholder="Title or company…"/>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-600">Category</label>
+          <select name="category" class="form-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {{ 'selected' if category==cat }}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-600">Type</label>
+          <select name="type" class="form-select">
+            <option value="">All Types</option>
+            {% for t in job_types %}
+            <option value="{{ t }}" {{ 'selected' if type==t }}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-600">Status</label>
+          <select name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" {{ 'selected' if status=='active' }}>Active</option>
+            <option value="inactive" {{ 'selected' if status=='inactive' }}>Inactive</option>
+          </select>
+        </div>
+        <div class="col-md-1 d-flex gap-2">
+          <button type="submit" class="btn btn-primary w-100" title="Filter"><i class="bi bi-funnel"></i></button>
+          <a href="{{ url_for('admin.jobs') }}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
+        </div>
+      </form>
+    </div>
+
+    <div class="dash-card p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">#</th>
+              <th>Job Title</th>
+              <th>Company</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th>Applicants</th>
+              <th>Posted</th>
+              <th>Status</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for job in jobs %}
+            <tr>
+              <td class="ps-4 text-muted small">{{ loop.index }}</td>
+              <td>
+                <div class="fw-600">{{ job.title }}</div>
+                <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ job.location or 'Remote' }}</div>
+                {% if job.salary_min and job.salary_max %}
+                <div class="text-muted small"><i class="bi bi-currency-rupee"></i>{{ '{:,.0f}'.format(job.salary_min) }} – {{ '{:,.0f}'.format(job.salary_max) }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="mini-job-avatar" style="width:30px;height:30px;font-size:.75rem;flex-shrink:0">{{ job.employer.company_name[0].upper() }}</div>
+                  <div>
+                    <div class="fw-600 small">{{ job.employer.company_name }}</div>
+                    {% if job.employer.is_verified %}<span class="badge bg-success" style="font-size:.6rem">✓</span>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td class="small text-muted">{{ job.category or '—' }}</td>
+              <td>
+                <span class="job-type-badge {{ job.job_type|lower|replace(' ','-') }}">{{ job.job_type }}</span>
+              </td>
+              <td><span class="badge bg-primary rounded-pill">{{ job.applications|length }}</span></td>
+              <td class="text-muted small">{{ job.created_at.strftime('%d %b %Y') }}</td>
+              <td>
+                {% if job.is_active %}
+                  <span class="status-badge status-shortlisted">Active</span>
+                {% else %}
+                  <span class="status-badge status-rejected">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                <div class="d-flex gap-1 justify-content-center">
+                  <a href="{{ url_for('main.job_detail', job_id=job.id) }}"
+                     class="btn btn-sm btn-outline-primary py-0 px-2" title="View" target="_blank">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{{ url_for('admin.toggle_job', job_id=job.id) }}"
+                     class="btn btn-sm {{ 'btn-outline-danger' if job.is_active else 'btn-outline-success' }} py-0 px-2"
+                     title="{{ 'Deactivate' if job.is_active else 'Activate' }}"
+                     onclick="return confirm('{{ 'Deactivate' if job.is_active else 'Activate' }} this job?')">
+                    <i class="bi bi-{{ 'pause-circle' if job.is_active else 'play-circle' }}"></i>
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center py-5 text-muted">No jobs posted yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

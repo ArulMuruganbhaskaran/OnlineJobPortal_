@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% block title %}My Profile – Job Seeker{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <aside class="dash-sidebar">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">{{ current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ current_user.name }}</div>
+      <div class="sidebar-role">Job Seeker</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('seeker.dashboard') }}" class="sidebar-link"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('seeker.profile') }}" class="sidebar-link active"><i class="bi bi-person"></i>My Profile</a>
+      <a href="{{ url_for('seeker.resume') }}" class="sidebar-link"><i class="bi bi-file-earmark-text"></i>My Resume</a>
+      <a href="{{ url_for('seeker.applications') }}" class="sidebar-link"><i class="bi bi-list-check"></i>Applications</a>
+      <a href="{{ url_for('seeker.notifications') }}" class="sidebar-link"><i class="bi bi-bell"></i>Notifications</a>
+      <a href="{{ url_for('main.jobs') }}" class="sidebar-link"><i class="bi bi-search"></i>Browse Jobs</a>
+      <hr/><a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>
+        <h4 class="dash-page-title mb-0">My Profile</h4>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Left: Profile Card + Completeness -->
+      <div class="col-lg-4">
+        <div class="dash-card text-center mb-4">
+          <div class="profile-avatar-lg mx-auto">{{ current_user.name[0].upper() }}</div>
+          <h5 class="mt-3 fw-700">{{ current_user.name }}</h5>
+          <p class="text-muted small mb-1">{{ current_user.email }}</p>
+          <span class="badge bg-primary">Job Seeker</span>
+          {% if current_user.location %}<p class="text-muted small mt-2 mb-0"><i class="bi bi-geo-alt me-1"></i>{{ current_user.location }}</p>{% endif %}
+          {% if current_user.phone %}<p class="text-muted small mb-0 mt-1"><i class="bi bi-telephone me-1"></i>{{ current_user.phone }}</p>{% endif %}
+
+          <hr/>
+
+          <!-- Profile Completeness -->
+          <div class="text-start">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="small fw-600">Profile Completeness</span>
+              <span class="small fw-700 text-primary" id="completenessLabel">0%</span>
+            </div>
+            <div class="profile-completeness mb-3">
+              <div class="profile-completeness-fill" id="completenessFill" style="width:0%"></div>
+            </div>
+            <ul class="list-unstyled small mb-0" id="completenessChecklist"></ul>
+          </div>
+
+          <hr/>
+
+          <!-- Skills -->
+          <div class="text-start">
+            <p class="small text-muted mb-2 fw-600">Skills</p>
+            <div class="d-flex flex-wrap gap-1" id="skills-display">
+              {% for skill in (current_user.skills or '').split(',') %}
+              {% if skill.strip() %}<span class="badge bg-light text-dark border">{{ skill.strip() }}</span>{% endif %}
+              {% endfor %}
+              {% if not current_user.skills %}<span class="text-muted small fst-italic">No skills added yet</span>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="dash-card p-3">
+          <h6 class="fw-700 mb-3"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Quick Info</h6>
+          <div class="d-flex flex-column gap-2 small text-muted">
+            <div class="d-flex justify-content-between">
+              <span><i class="bi bi-calendar-check me-2"></i>Member since</span>
+              <span class="fw-600 text-dark">{{ current_user.created_at.strftime('%b %Y') if current_user.created_at else 'N/A' }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span><i class="bi bi-send me-2"></i>Applications</span>
+              <span class="fw-600 text-dark">{{ current_user.applications | length }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span><i class="bi bi-file-earmark me-2"></i>Resume</span>
+              {% if current_user.resume %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Uploaded</span>
+              {% else %}
+              <a href="{{ url_for('seeker.resume') }}" class="badge bg-warning-subtle text-warning border border-warning-subtle text-decoration-none">Upload Now</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Edit Form -->
+      <div class="col-lg-8">
+        <div class="dash-card">
+          <h6 class="fw-700 mb-4"><i class="bi bi-pencil-square me-2 text-primary"></i>Edit Profile</h6>
+          <form method="post" id="profileForm">
+            <!-- Basic Info -->
+            <div class="row g-3 mb-4">
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <div style="width:4px;height:18px;background:var(--primary);border-radius:2px"></div>
+                  <span class="fw-700 small text-uppercase" style="letter-spacing:.05em">Basic Information</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Full Name <span class="text-danger">*</span></label>
+                <input type="text" name="name" id="inp-name" class="form-control" value="{{ current_user.name }}" required/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Phone Number</label>
+                <input type="text" name="phone" id="inp-phone" class="form-control" value="{{ current_user.phone or '' }}" placeholder="+91 XXXXX XXXXX"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Location</label>
+                <input type="text" name="location" id="inp-location" class="form-control" value="{{ current_user.location or '' }}" placeholder="City, State"/>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">LinkedIn Profile</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-linkedin text-primary"></i></span>
+                  <input type="url" name="linkedin" id="inp-linkedin" class="form-control" value="{{ current_user.linkedin or '' }}" placeholder="https://linkedin.com/in/your-name"/>
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-600">Professional Summary / Bio</label>
+                <textarea name="bio" id="inp-bio" class="form-control" rows="3" placeholder="Write a brief professional summary about yourself...">{{ current_user.bio or '' }}</textarea>
+                <div class="form-text">A compelling summary helps employers understand your background at a glance.</div>
+              </div>
+            </div>
+
+            <!-- Skills -->
+            <div class="row g-3 mb-4">
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <div style="width:4px;height:18px;background:#0891b2;border-radius:2px"></div>
+                  <span class="fw-700 small text-uppercase" style="letter-spacing:.05em">Skills & Expertise</span>
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-600">Skills <span class="text-muted small">(comma separated)</span></label>
+                <input type="text" name="skills" id="inp-skills" class="form-control" value="{{ current_user.skills or '' }}" placeholder="Python, Flask, SQL, JavaScript, React..."/>
+                <div class="mt-2 d-flex flex-wrap gap-1" id="skills-preview">
+                  {% for skill in (current_user.skills or '').split(',') %}
+                  {% if skill.strip() %}<span class="badge" style="background:var(--primary-light);color:var(--primary-dark);border:1px solid var(--primary-light)">{{ skill.strip() }}</span>{% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Experience & Education -->
+            <div class="row g-3 mb-4">
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <div style="width:4px;height:18px;background:#16a34a;border-radius:2px"></div>
+                  <span class="fw-700 small text-uppercase" style="letter-spacing:.05em">Experience & Education</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Years of Experience</label>
+                <select name="experience_years" id="inp-exp" class="form-select">
+                  <option value="">Select experience</option>
+                  {% for exp in ['Fresher / 0 years', '1 year', '2 years', '3-5 years', '6-8 years', '9-12 years', '12+ years'] %}
+                  <option value="{{ exp }}" {{ 'selected' if current_user.experience_years == exp }}>{{ exp }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-600">Highest Education</label>
+                <select name="education" id="inp-edu" class="form-select">
+                  <option value="">Select education</option>
+                  {% for edu in ['High School', 'Diploma', 'Bachelor\'s Degree', 'Master\'s Degree', 'Ph.D', 'Certification'] %}
+                  <option value="{{ edu }}" {{ 'selected' if current_user.education == edu }}>{{ edu }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-600">Work Experience <span class="text-muted small">(briefly describe your experience)</span></label>
+                <textarea name="work_experience" id="inp-work" class="form-control" rows="3" placeholder="e.g. 2 years as Python Developer at XYZ Corp, specializing in Flask APIs...">{{ current_user.work_experience or '' }}</textarea>
+              </div>
+            </div>
+
+            <div class="border-top pt-4 d-flex gap-3 align-items-center">
+              <button type="submit" class="btn btn-primary px-5"><i class="bi bi-check-lg me-2"></i>Save Changes</button>
+              <a href="{{ url_for('seeker.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// ── Skills live preview ────────────────────────────────────────────
+const skillsInput = document.getElementById('inp-skills');
+const preview = document.getElementById('skills-preview');
+const displayBadges = document.getElementById('skills-display');
+
+function renderSkillBadges(target, skills, style='') {
+  const chips = skills.split(',').map(s => s.trim()).filter(Boolean);
+  target.innerHTML = chips.length
+    ? chips.map(s => `<span class="badge ${style || 'bg-light text-dark border'}">${s}</span>`).join('')
+    : '<span class="text-muted small fst-italic">No skills added yet</span>';
+}
+
+if (skillsInput) {
+  skillsInput.addEventListener('input', function() {
+    renderSkillBadges(preview, this.value, 'bg-primary-subtle text-primary border border-primary-subtle');
+  });
+}
+
+// ── Profile completeness tracker ──────────────────────────────────
+const fields = [
+  { id: 'inp-name',     label: 'Full Name',           weight: 15 },
+  { id: 'inp-phone',    label: 'Phone Number',         weight: 10 },
+  { id: 'inp-location', label: 'Location',             weight: 10 },
+  { id: 'inp-bio',      label: 'Professional Summary', weight: 20 },
+  { id: 'inp-skills',   label: 'Skills',               weight: 20 },
+  { id: 'inp-exp',      label: 'Experience Level',     weight: 10 },
+  { id: 'inp-edu',      label: 'Education',            weight: 10 },
+  { id: 'inp-linkedin', label: 'LinkedIn Profile',     weight:  5 },
+];
+// Resume adds 0 to form fields but shown separately
+const hasResume = {{ 'true' if current_user.resume else 'false' }};
+
+const fillEl  = document.getElementById('completenessFill');
+const labelEl = document.getElementById('completenessLabel');
+const listEl  = document.getElementById('completenessChecklist');
+
+function updateCompleteness() {
+  let score = 0;
+  let listHtml = '';
+  fields.forEach(f => {
+    const el = document.getElementById(f.id);
+    const filled = el && el.value.trim().length > 0;
+    score += filled ? f.weight : 0;
+    listHtml += `<li class="d-flex align-items-center gap-2 mb-1" style="font-size:.78rem">
+      <i class="bi bi-${filled ? 'check-circle-fill text-success' : 'circle text-muted'}"></i>
+      <span class="${filled ? 'text-dark' : 'text-muted'}">${f.label}</span>
+      <span class="ms-auto text-muted">${f.weight}%</span>
+    </li>`;
+  });
+  // Resume bonus
+  if (hasResume) score = Math.min(score + 5, 100);
+  listHtml += `<li class="d-flex align-items-center gap-2 mb-1" style="font-size:.78rem">
+    <i class="bi bi-${hasResume ? 'check-circle-fill text-success' : 'circle text-muted'}"></i>
+    <span class="${hasResume ? 'text-dark' : 'text-muted'}">Resume Uploaded</span>
+    <span class="ms-auto text-muted">5% bonus</span>
+  </li>`;
+
+  score = Math.min(score, 100);
+  fillEl.style.width = score + '%';
+  labelEl.textContent = score + '%';
+  labelEl.style.color = score < 40 ? '#ef4444' : score < 70 ? '#f59e0b' : '#16a34a';
+  listEl.innerHTML = listHtml;
+}
+
+fields.forEach(f => {
+  const el = document.getElementById(f.id);
+  if (el) el.addEventListener('input', updateCompleteness);
+});
+
+updateCompleteness(); // initial call
+</script>
+{% endblock %}

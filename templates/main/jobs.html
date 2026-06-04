@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Browse Jobs – Online Job Portal{% endblock %}
+{% block content %}
+<div class="page-header-sm">
+  <div class="container">
+    <h1 class="page-title">Browse Jobs</h1>
+    <p class="page-sub">{{ pagination.total }} jobs found</p>
+  </div>
+</div>
+
+<div class="container py-4">
+  <!-- Search Bar -->
+  <form method="get" class="search-bar-row mb-4">
+    <div class="input-group">
+      <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+      <input type="text" name="q" value="{{ q }}" class="form-control border-start-0 ps-0" placeholder="Job title, skills..."/>
+    </div>
+    <div class="input-group">
+      <span class="input-group-text bg-white border-end-0"><i class="bi bi-geo-alt text-muted"></i></span>
+      <input type="text" name="location" value="{{ location }}" class="form-control border-start-0 ps-0" placeholder="Location..."/>
+    </div>
+    <select name="type" class="form-select">
+      <option value="">All Types</option>
+      {% for t in job_types %}
+      <option value="{{ t }}" {% if job_type==t %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+    <select name="category" class="form-select">
+      <option value="">All Categories</option>
+      {% for c in categories %}
+      <option value="{{ c }}" {% if category==c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary px-4">Filter</button>
+    <a href="{{ url_for('main.jobs') }}" class="btn btn-outline-secondary">Reset</a>
+  </form>
+
+  {% if pagination.items %}
+  <div class="row g-4">
+    {% for job in pagination.items %}
+    <div class="col-md-6 col-lg-4">
+      <div class="job-card h-100">
+        <div class="job-card-header">
+          <div class="company-avatar">{{ job.employer.company_name[0].upper() }}</div>
+          <div class="job-meta">
+            <div class="company-name">{{ job.employer.company_name }}</div>
+            <div class="job-location"><i class="bi bi-geo-alt me-1"></i>{{ job.location or 'N/A' }}</div>
+          </div>
+          <span class="job-type-badge {{ job.job_type | lower | replace(' ','-') }}">{{ job.job_type }}</span>
+        </div>
+        <h5 class="job-title">{{ job.title }}</h5>
+        <p class="job-desc">{{ job.description[:90] }}...</p>
+        <div class="job-tags">
+          {% if job.experience %}<span class="job-tag"><i class="bi bi-clock me-1"></i>{{ job.experience }}</span>{% endif %}
+          {% if job.salary_max %}<span class="job-tag">₹{{ '{:,}'.format(job.salary_max) }}/mo</span>{% endif %}
+          <span class="job-tag"><i class="bi bi-eye me-1"></i>{{ job.views }}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-auto pt-3">
+          <span class="text-muted small">{{ job.created_at.strftime('%d %b %Y') }}</span>
+          <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="btn btn-primary btn-sm">View & Apply</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+  <nav class="mt-4 d-flex justify-content-center">
+    <ul class="pagination">
+      {% if pagination.has_prev %}
+      <li class="page-item"><a class="page-link" href="{{ url_for('main.jobs', page=pagination.prev_num, q=q, location=location, type=job_type, category=category) }}">‹ Prev</a></li>
+      {% endif %}
+      {% for p in pagination.iter_pages() %}
+        {% if p %}
+        <li class="page-item {% if p == pagination.page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('main.jobs', page=p, q=q, location=location, type=job_type, category=category) }}">{{ p }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      {% if pagination.has_next %}
+      <li class="page-item"><a class="page-link" href="{{ url_for('main.jobs', page=pagination.next_num, q=q, location=location, type=job_type, category=category) }}">Next ›</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-search"></i>
+    <h4>No jobs found</h4>
+    <p class="text-muted">Try adjusting your search or filters.</p>
+    <a href="{{ url_for('main.jobs') }}" class="btn btn-primary">Clear Filters</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

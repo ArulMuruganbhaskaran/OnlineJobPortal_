@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}About Us – Online Job Portal{% endblock %}
+{% block content %}
+
+<!-- ── PAGE HEADER ─────────────────────────────────────────────────────── -->
+<div class="page-header-sm">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-2">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+        <li class="breadcrumb-item active">About Us</li>
+      </ol>
+    </nav>
+    <h1 class="page-title">About JobPortal</h1>
+    <p class="page-sub">Connecting talent with opportunity since 2024</p>
+  </div>
+</div>
+
+<!-- ── MISSION ─────────────────────────────────────────────────────────── -->
+<section class="py-5">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge text-bg-primary mb-3 px-3 py-2 rounded-pill" style="font-size:.8rem;letter-spacing:.05em">OUR MISSION</span>
+        <h2 class="fw-800 mb-3" style="font-size:2rem;line-height:1.25">Empowering every professional to find their <span class="gradient-text">dream career</span></h2>
+        <p class="text-muted lh-lg mb-4">We believe that every skilled professional deserves access to great opportunities, and every great company deserves access to top talent. Our platform bridges that gap with smart technology, transparent processes, and a human touch.</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-4">Get Started Free</a>
+          <a href="{{ url_for('main.jobs') }}" class="btn btn-outline-primary px-4">Browse Jobs</a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="row g-3">
+          {% set features = [
+            ('bi-shield-check','#4f46e5','Verified Employers','Every employer on our platform goes through a verification process to ensure legitimacy and safety.'),
+            ('bi-lightning-charge','#0891b2','Fast Applications','Apply to multiple jobs in minutes with your saved profile and one-click resume submission.'),
+            ('bi-bell','#16a34a','Real-time Updates','Get instant notifications the moment your application status changes.'),
+            ('bi-lock','#db2777','Data Privacy','Your personal data is encrypted and never shared without your explicit consent.'),
+          ] %}
+          {% for icon, color, title, desc in features %}
+          <div class="col-sm-6">
+            <div class="detail-card h-100" style="padding:1.5rem">
+              <div style="width:48px;height:48px;border-radius:.75rem;background:{{ color }}18;color:{{ color }};display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1rem">
+                <i class="bi {{ icon }}"></i>
+              </div>
+              <h6 class="fw-700 mb-1">{{ title }}</h6>
+              <p class="text-muted small mb-0" style="line-height:1.6">{{ desc }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── STATS ───────────────────────────────────────────────────────────── -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <h2 class="section-title">Platform at a Glance</h2>
+      <p class="section-sub">Numbers that speak for themselves</p>
+    </div>
+    <div class="row g-4 text-center">
+      {% set stats = [
+        ('bi-briefcase-fill','#4f46e5', total_jobs|string + '+', 'Active Job Listings'),
+        ('bi-building','#0891b2', total_employers|string + '+', 'Verified Companies'),
+        ('bi-people-fill','#16a34a', total_seekers|string + '+', 'Registered Seekers'),
+        ('bi-send-fill','#db2777', total_apps|string + '+', 'Applications Sent'),
+      ] %}
+      {% for icon, color, num, label in stats %}
+      <div class="col-6 col-md-3">
+        <div class="detail-card" style="padding:2rem 1rem">
+          <div style="width:60px;height:60px;border-radius:50%;background:{{ color }}18;color:{{ color }};display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto 1rem">
+            <i class="bi {{ icon }}"></i>
+          </div>
+          <div style="font-size:2rem;font-weight:800;color:{{ color }}">{{ num }}</div>
+          <div class="text-muted small mt-1 fw-500">{{ label }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ────────────────────────────────────────────────────── -->
+<section class="py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-sub">Simple, transparent, effective</p>
+    </div>
+    <div class="row g-0 align-items-start">
+      <!-- Seekers Column -->
+      <div class="col-md-6 pe-md-4">
+        <h5 class="fw-700 mb-4 d-flex align-items-center gap-2"><span class="badge bg-primary">For Job Seekers</span></h5>
+        {% set seeker_steps = [
+          ('1','bi-person-plus-fill','#4f46e5','Create Your Profile','Sign up in 60 seconds and fill out your professional profile with skills, bio, and location.'),
+          ('2','bi-file-earmark-text','#7c3aed','Upload Your Resume','Upload your resume (PDF, DOC, DOCX). Employers can view it directly from the platform.'),
+          ('3','bi-search','#0891b2','Find & Apply','Browse thousands of jobs by category, location, type, or salary. Apply with one click.'),
+          ('4','bi-bell-fill','#16a34a','Track Progress','Get real-time notifications when employers view or update your application status.'),
+        ] %}
+        {% for num, icon, color, title, desc in seeker_steps %}
+        <div class="d-flex gap-3 mb-4">
+          <div style="flex-shrink:0;width:44px;height:44px;border-radius:50%;background:{{ color }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">{{ num }}</div>
+          <div>
+            <div class="fw-700 mb-1"><i class="bi {{ icon }} me-2" style="color:{{ color }}"></i>{{ title }}</div>
+            <p class="text-muted small mb-0">{{ desc }}</p>
+          </div>
+        </div>
+        {% endfor %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-5 mt-2">Start as Seeker →</a>
+      </div>
+      <!-- Divider -->
+      <div class="col-md-1 d-none d-md-flex justify-content-center">
+        <div style="width:1px;background:var(--border);height:100%;min-height:300px"></div>
+      </div>
+      <!-- Employers Column -->
+      <div class="col-md-5 ps-md-3 mt-5 mt-md-0">
+        <h5 class="fw-700 mb-4 d-flex align-items-center gap-2"><span class="badge bg-success">For Employers</span></h5>
+        {% set employer_steps = [
+          ('1','bi-building-fill-add','#16a34a','Register Your Company','Create an employer account and fill out your company profile for admin verification.'),
+          ('2','bi-plus-circle-fill','#0891b2','Post Job Openings','Publish detailed job listings with salary ranges, requirements, and deadlines in minutes.'),
+          ('3','bi-people-fill','#7c3aed','Review Applicants','View applicant profiles, download resumes, and manage application pipelines efficiently.'),
+          ('4','bi-trophy-fill','#ea580c','Hire the Best','Shortlist top candidates, send notifications, and mark them as hired when done.'),
+        ] %}
+        {% for num, icon, color, title, desc in employer_steps %}
+        <div class="d-flex gap-3 mb-4">
+          <div style="flex-shrink:0;width:44px;height:44px;border-radius:50%;background:{{ color }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">{{ num }}</div>
+          <div>
+            <div class="fw-700 mb-1"><i class="bi {{ icon }} me-2" style="color:{{ color }}"></i>{{ title }}</div>
+            <p class="text-muted small mb-0">{{ desc }}</p>
+          </div>
+        </div>
+        {% endfor %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-success px-5 mt-2">Start as Employer →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TECH STACK ──────────────────────────────────────────────────────── -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <h2 class="section-title">Built With Modern Technology</h2>
+      <p class="section-sub">A robust, scalable stack for a reliable platform</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% set tech = [
+        ('bi-filetype-py','#3b7fc4','Python & Flask','Backend framework powering all routes, business logic, authentication, and file handling.'),
+        ('bi-database','#0891b2','SQLite / SQLAlchemy','Relational database with a full ORM layer for clean, maintainable data access.'),
+        ('bi-bootstrap','#7952b3','Bootstrap 5','Responsive, mobile-first UI components and grid system.'),
+        ('bi-filetype-html','#e44d26','Jinja2 Templates','Dynamic HTML rendering with template inheritance for consistent layouts.'),
+        ('bi-person-badge','#16a34a','Flask-Login','Secure session management and role-based access control.'),
+        ('bi-shield-lock','#dc2626','Flask-WTF / CSRF','Form validation and CSRF protection on all state-changing endpoints.'),
+      ] %}
+      {% for icon, color, name, desc in tech %}
+      <div class="col-sm-6 col-lg-4">
+        <div class="detail-card h-100" style="padding:1.5rem">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <i class="bi {{ icon }}" style="font-size:1.8rem;color:{{ color }}"></i>
+            <span class="fw-700">{{ name }}</span>
+          </div>
+          <p class="text-muted small mb-0">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ────────────────────────────────────────────────────────────── -->
+<section class="cta-section py-5">
+  <div class="container text-center">
+    <h2 class="text-white fw-800 mb-3">Ready to Transform Your Career?</h2>
+    <p class="text-white-50 mb-4 mx-auto" style="max-width:500px">Join our growing community of professionals and companies. Registration is free and takes less than a minute.</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-5">Create Free Account</a>
+      <a href="{{ url_for('main.jobs') }}" class="btn btn-outline-light btn-lg px-5">Browse Jobs</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard – Job Seeker{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+  <!-- Sidebar -->
+  <aside class="dash-sidebar">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">{{ current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ current_user.name }}</div>
+      <div class="sidebar-role">Job Seeker</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('seeker.dashboard') }}" class="sidebar-link active"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('seeker.profile') }}" class="sidebar-link"><i class="bi bi-person"></i>My Profile</a>
+      <a href="{{ url_for('seeker.resume') }}" class="sidebar-link"><i class="bi bi-file-earmark-text"></i>My Resume</a>
+      <a href="{{ url_for('seeker.applications') }}" class="sidebar-link"><i class="bi bi-list-check"></i>Applications</a>
+      <a href="{{ url_for('seeker.notifications') }}" class="sidebar-link"><i class="bi bi-bell"></i>Notifications{% if notifs %}<span class="nav-badge">{{ notifs|length }}</span>{% endif %}</a>
+      <a href="{{ url_for('main.jobs') }}" class="sidebar-link"><i class="bi bi-search"></i>Browse Jobs</a>
+      <hr/>
+      <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>
+        <h4 class="dash-page-title mb-0">Dashboard</h4>
+      </div>
+      <a href="{{ url_for('main.jobs') }}" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Find Jobs</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-icon"><i class="bi bi-send"></i></div><div class="stat-val">{{ stats.total }}</div><div class="stat-lbl">Total Applied</div></div>
+      <div class="stat-card orange"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div class="stat-val">{{ stats.pending }}</div><div class="stat-lbl">Pending Review</div></div>
+      <div class="stat-card green"><div class="stat-icon"><i class="bi bi-star"></i></div><div class="stat-val">{{ stats.shortlisted }}</div><div class="stat-lbl">Shortlisted</div></div>
+      <div class="stat-card purple"><div class="stat-icon"><i class="bi bi-trophy"></i></div><div class="stat-val">{{ stats.hired }}</div><div class="stat-lbl">Hired</div></div>
+    </div>
+
+    <div class="row g-4 mt-2">
+      <!-- Recent Applications -->
+      <div class="col-lg-7">
+        <div class="dash-card">
+          <div class="dash-card-header"><h6>Recent Applications</h6><a href="{{ url_for('seeker.applications') }}" class="small text-primary">View all</a></div>
+          {% if apps %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light"><tr><th>Job</th><th>Company</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody>
+                {% for a in apps[:5] %}
+                <tr>
+                  <td class="fw-600">{{ a.job.title }}</td>
+                  <td class="text-muted">{{ a.job.employer.company_name }}</td>
+                  <td><span class="status-badge status-{{ a.status }}">{{ a.status | capitalize }}</span></td>
+                  <td class="text-muted small">{{ a.applied_at.strftime('%d %b') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state-sm"><i class="bi bi-send"></i><p>No applications yet. <a href="{{ url_for('main.jobs') }}">Start applying!</a></p></div>
+          {% endif %}
+        </div>
+      </div>
+      <!-- Recommended Jobs -->
+      <div class="col-lg-5">
+        <div class="dash-card">
+          <div class="dash-card-header"><h6>Latest Jobs</h6><a href="{{ url_for('main.jobs') }}" class="small text-primary">See all</a></div>
+          {% for job in recent_jobs %}
+          <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="mini-job-card">
+            <div class="mini-job-avatar">{{ job.employer.company_name[0].upper() }}</div>
+            <div class="mini-job-info">
+              <div class="fw-600">{{ job.title }}</div>
+              <div class="text-muted small">{{ job.employer.company_name }} · {{ job.location or 'Remote' }}</div>
+            </div>
+            <span class="job-type-badge {{ job.job_type|lower|replace(' ','-') }} ms-auto">{{ job.job_type }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    {% if notifs %}
+    <div class="dash-card mt-4">
+      <div class="dash-card-header"><h6><i class="bi bi-bell me-2 text-warning"></i>Recent Notifications</h6></div>
+      {% for n in notifs %}
+      <div class="notif-item notif-{{ n.type }}">
+        <i class="bi bi-{% if n.type=='success' %}check-circle-fill{% elif n.type=='warning' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %}"></i>
+        <div><strong>{{ n.title }}</strong><p class="mb-0 small text-muted">{{ n.message }}</p></div>
+        <span class="ms-auto text-muted small">{{ n.created_at.strftime('%d %b') }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

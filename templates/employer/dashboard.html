@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Employer Dashboard – JobPortal{% endblock %}
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="dash-sidebar">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">{{ emp.company_name[0].upper() if emp else current_user.name[0].upper() }}</div>
+      <div class="sidebar-name">{{ emp.company_name if emp else current_user.name }}</div>
+      <div class="sidebar-role">Employer
+        {% if emp and emp.is_verified %}<span class="ms-1 badge bg-success" style="font-size:.65rem">✓ Verified</span>{% else %}<span class="ms-1 badge bg-warning text-dark" style="font-size:.65rem">Pending</span>{% endif %}
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('employer.dashboard') }}" class="sidebar-link active"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a href="{{ url_for('employer.company_profile') }}" class="sidebar-link"><i class="bi bi-building"></i>Company Profile</a>
+      <a href="{{ url_for('employer.post_job') }}" class="sidebar-link"><i class="bi bi-plus-circle"></i>Post a Job</a>
+      <a href="{{ url_for('main.jobs') }}" class="sidebar-link"><i class="bi bi-search"></i>Browse Jobs</a>
+      <hr/>
+      <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar"><i class="bi bi-list"></i></button>
+        <h4 class="dash-page-title mb-0">Employer Dashboard</h4>
+      </div>
+      <a href="{{ url_for('employer.post_job') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Post New Job</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-icon"><i class="bi bi-briefcase"></i></div><div class="stat-val">{{ active_jobs }}</div><div class="stat-lbl">Active Jobs</div></div>
+      <div class="stat-card orange"><div class="stat-icon"><i class="bi bi-people"></i></div><div class="stat-val">{{ total_apps }}</div><div class="stat-lbl">Total Applicants</div></div>
+      <div class="stat-card green"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div class="stat-val">{{ pending_apps }}</div><div class="stat-lbl">Pending Review</div></div>
+      <div class="stat-card purple"><div class="stat-icon"><i class="bi bi-star"></i></div><div class="stat-val">{{ shortlisted }}</div><div class="stat-lbl">Shortlisted</div></div>
+    </div>
+
+    <div class="row g-4 mt-2">
+      <!-- My Jobs -->
+      <div class="col-lg-7">
+        <div class="dash-card">
+          <div class="dash-card-header"><h6><i class="bi bi-briefcase me-2 text-primary"></i>My Job Postings</h6></div>
+          {% if jobs %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light"><tr><th>Title</th><th>Applications</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                {% for job in jobs %}
+                <tr>
+                  <td>
+                    <div class="fw-600">{{ job.title }}</div>
+                    <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>{{ job.location or 'Remote' }} · {{ job.job_type }}</div>
+                  </td>
+                  <td><span class="badge bg-primary rounded-pill">{{ job.applications|length }}</span></td>
+                  <td>
+                    {% if job.is_active %}
+                      <span class="status-badge status-shortlisted">Active</span>
+                    {% else %}
+                      <span class="status-badge status-rejected">Inactive</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <a href="{{ url_for('employer.applicants', job_id=job.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="View Applicants"><i class="bi bi-people"></i></a>
+                      <a href="{{ url_for('employer.edit_job', job_id=job.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+                      <a href="{{ url_for('employer.toggle_job', job_id=job.id) }}" class="btn btn-sm {{ 'btn-outline-danger' if job.is_active else 'btn-outline-success' }} py-0 px-2" title="{{ 'Deactivate' if job.is_active else 'Activate' }}">
+                        <i class="bi bi-{{ 'pause' if job.is_active else 'play' }}"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state-sm">
+            <i class="bi bi-briefcase"></i>
+            <p>No jobs posted yet. <a href="{{ url_for('employer.post_job') }}">Post your first job!</a></p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent Applicants -->
+      <div class="col-lg-5">
+        <div class="dash-card">
+          <div class="dash-card-header"><h6><i class="bi bi-people me-2 text-success"></i>Recent Applicants</h6></div>
+          {% if recent_apps %}
+            {% for a in recent_apps %}
+            <div class="mini-job-card" style="cursor:default;">
+              <div class="mini-job-avatar">{{ a.applicant.name[0].upper() }}</div>
+              <div class="mini-job-info">
+                <div class="fw-600">{{ a.applicant.name }}</div>
+                <div class="text-muted small">{{ a.job.title }}</div>
+              </div>
+              <span class="status-badge status-{{ a.status }} ms-auto" style="font-size:.7rem">{{ a.status|capitalize }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+          <div class="empty-state-sm"><i class="bi bi-inbox"></i><p>No applications received yet.</p></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if not emp or not emp.is_verified %}
+    <div class="alert alert-warning mt-4 d-flex gap-3 align-items-center">
+      <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+      <div>
+        <strong>Verification Pending.</strong> Your company profile is awaiting admin verification before you can post jobs.
+        <a href="{{ url_for('employer.company_profile') }}" class="alert-link ms-1">Complete your profile →</a>
+      </div>
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
